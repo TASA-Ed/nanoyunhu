@@ -18,7 +18,7 @@ pnpm dev
 pnpm typecheck
 ```
 
-### Unit tests
+### Unit and integration tests
 
 Vitest tests cover selected utilities, core behavior, and plugins in `tests/utils`, `tests/core`, and `tests/plugin`, not the entire project. Utility tests include logger filtering and serialization, context isolation, HTTP responses, and server/WebSocket lifecycles. Plugin tests cover module validation, hook ordering and error isolation, and built-in status replies.
 
@@ -29,9 +29,12 @@ pnpm test:watch
 # Run a single directory
 pnpm test tests/core
 pnpm test tests/utils tests/plugin
+# CLI integration test
+pnpm test tests/integration
 ```
 
 Tests run in Node; configuration and plugin-loading tests use temporary directories and do not modify the project's `config.json`. Server tests use loopback addresses and ephemeral ports; WebSocket tests use a transport substitute, real protobuf encoding/decoding, and fake timers without contacting external services.
+CLI integration tests live in `tests/integration`: Rolldown bundles the real entrypoint into a temporary directory, a separate Node process starts it with `--workdir`, and a test plugin observes startup and message hooks. The test exercises Satori routes and authentication, sends a protobuf message through a local WebSocket server, and checks the payload received by `preMessage` and `postMessage`. Only upstream Yunhu URLs are redirected; application startup, plugin management, and message dispatch remain real. Child processes, connections, and temporary directories are cleaned up afterward.
 Add `*.test.ts` files under `tests`; `pnpm typecheck` also checks test code.
 The GitHub Actions Unit Tests workflow runs type checking and tests on Linux and Windows with Node 26 / pnpm 11 for pushes and pull requests targeting main, and manual dispatches.
 

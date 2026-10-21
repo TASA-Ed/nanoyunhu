@@ -18,7 +18,7 @@ pnpm dev
 pnpm typecheck
 ```
 
-### 单元测试
+### 单元测试与集成测试
 
 使用 Vitest，测试位于 `tests/utils`、`tests/core` 和 `tests/plugin`，暂不覆盖整个项目。工具测试包括日志过滤与序列化、上下文隔离、HTTP 响应、服务器及 WebSocket 生命周期；插件测试包括模块加载校验、hook 顺序与错误隔离，以及内置状态回复。
 
@@ -29,9 +29,12 @@ pnpm test:watch
 # 仅运行指定目录
 pnpm test tests/core
 pnpm test tests/utils tests/plugin
+# CLI 集成测试
+pnpm test tests/integration
 ```
 
 测试使用 Node 环境，配置和插件加载测试在临时目录中运行，不会修改项目的 `config.json`。服务器测试使用本机回环地址和临时端口；WebSocket 测试使用传输替身、真实 protobuf 编解码及虚拟计时器，不连接外部服务。
+CLI 集成测试位于 `tests/integration`：使用 Rolldown 将真实入口打包到临时目录，在独立 Node 子进程中通过 `--workdir` 启动，加载测试插件并验证 Satori 路由及鉴权，再通过本机 WebSocket 服务发送 protobuf 消息，断言 `preMessage`、`postMessage` 收到正确内容。仅重定向云湖上游地址，不替换应用启动、插件管理或消息分发逻辑；结束后清理子进程、连接和临时目录。
 新增测试请放在 `tests` 下，文件名使用 `*.test.ts`；`pnpm typecheck` 同时检查测试代码。
 GitHub Actions 的 Unit Tests 工作流在 main 分支的 push、pull request 及手动触发时，使用 Node 26 / pnpm 11 在 Linux 和 Windows 上运行类型检查和测试。
 
