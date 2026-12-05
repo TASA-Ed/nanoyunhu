@@ -1,6 +1,6 @@
 {
   "name": "@tasaed/nanoyunhu",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "NanoYunHu, Headless YunHu.",
   "homepage": "https://www.tasaed.top",
   "bugs": {
@@ -45,28 +45,28 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@fastify/http-proxy": "^11.6.3",
-    "@fastify/websocket": "^11.3.1",
-    "@nanoyunhu/yunhu-protobuf-typeproto": "^0.8.0",
+    "@fastify/http-proxy": "^11.7.2",
+    "@fastify/websocket": "^11.3.8",
+    "@nanoyunhu/yunhu-protobuf-typeproto": "^2.0.0",
     "@saltify/typeproto": "^0.4.1",
     "@satorijs/element": "^3.2.0",
     "@satorijs/protocol": "^1.7.0",
-    "fastify": "^5.12.5",
-    "fastify-plugin": "^6.0.0",
-    "undici": "^8.11.2",
-    "ws": "^8.22.0",
+    "fastify": "^5.12.8",
+    "fastify-plugin": "^6.0.1",
+    "undici": "^8.14.1",
+    "ws": "^8.23.1",
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@types/node": "^26.6.3",
+    "@types/node": "^26.6.11",
     "@types/ws": "^8.18.2",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.0",
-    "oxfmt": "^0.71.0",
-    "oxlint": "^1.86.0",
-    "rolldown": "1.2.12",
+    "lint-staged": "^17.6.3",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
+    "rolldown": "1.4.0",
     "typescript": "^7.0.2",
-    "vitest": "^5.0.3"
+    "vitest": "^5.1.2"
   },
   "lint-staged": {
     "*.{js,ts,jsx,tsx}": [
