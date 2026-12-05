@@ -42,7 +42,8 @@
     "lint:fix": "oxlint --fix",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
-    "prepare": "husky"
+    "prepare": "husky",
+    "prepack": "pnpm build"
   },
   "dependencies": {
     "@fastify/http-proxy": "^11.7.2",

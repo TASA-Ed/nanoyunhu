@@ -7,22 +7,22 @@ NanoYunhu 是 TypeScript 实现的云湖聊天软件协议端。
 ## 结构
 
 - `src/` 代码
-	- `index.ts` 入口
-	- `types.ts` 类型与常量
-	- `core/` 核心模块
-		- `config.ts` 配置模块
-		- `context.ts` APP 上下文
-	- `plugin/` 插件模块
-		- `internal` 内置插件
-	- `utils/` 工具类
-	- `nano_yunhu/` 应用
-		- `cached/cached.ts` 缓存模块
-		- `login/` 登录（Access Token 验证）逻辑
-		- `message/` 消息逻辑
-		- `protocols/` 协议逻辑
-		  - `satori` Satori 协议实现
-			- `utils` 协议工具
-		- `reverse_proxy/` 反向代理逻辑
+    - `index.ts` 入口
+    - `types.ts` 类型与常量
+    - `core/` 核心模块
+        - `config.ts` 配置模块
+        - `context.ts` APP 上下文
+    - `plugin/` 插件模块
+        - `internal` 内置插件
+    - `utils/` 工具类
+    - `nano_yunhu/` 应用
+        - `cached/cached.ts` 缓存模块
+        - `login/` 登录（Access Token 验证）逻辑
+        - `message/` 消息逻辑
+        - `protocols/` 协议逻辑
+            - `satori` Satori 协议实现
+                - `utils` 协议工具
+        - `reverse_proxy/` 反向代理逻辑
 - `test/` Vitest 单元测试。
 - `example_plugins/` 示例插件
 
