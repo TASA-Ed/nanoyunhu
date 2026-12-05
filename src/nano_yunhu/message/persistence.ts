@@ -24,17 +24,17 @@ export const CHAT_TYPE_TEXT = {
 
 function getTypeAndId(
 	ctx: Context,
-	msg: InferProtoModel<typeof PWss.PushMessageMsg> | undefined
+	msg: InferProtoModel<typeof PWss.PushMessagePayload> | undefined
 ): { type: string; id: string } {
 	// 机器人(私信)要单独处理
-	if (!msg || !msg.chatId || !msg?.sender?.chatType || !msg?.sender?.chatId) return { type: "Unknown", id: "0" };
+	if (!msg || !msg.chatId || !msg?.sender?.senderType || !msg?.sender?.senderId) return { type: "Unknown", id: "0" };
 	let type: string;
 	let id: string = msg?.chatId;
 	if (msg?.chatType) {
 		const typeText: string = CHAT_TYPE_TEXT[msg?.chatType] ?? "Unknown";
 		if (id === ctx.accountData.userId) {
-			type = CHAT_TYPE_TEXT[msg?.sender?.chatType] ?? "Unknown";
-			id = msg?.sender?.chatId;
+			type = CHAT_TYPE_TEXT[msg?.sender?.senderType] ?? "Unknown";
+			id = msg?.sender?.senderId;
 		} else type = typeText;
 	} else type = "Unknown";
 	return { type, id };
@@ -54,7 +54,9 @@ export function saveMessage(ctx: Context, msg: InferProtoModel<typeof PWss.PushM
 		}
 	}
 	try {
-		const persistentFile: InferProtoModel<typeof PWss.PushMessageMsg>[] = JSON.parse(readFileSync(jsonPath, "utf8"));
+		const persistentFile: InferProtoModel<typeof PWss.PushMessagePayload>[] = JSON.parse(
+			readFileSync(jsonPath, "utf8")
+		);
 		persistentFile.push(msg?.data?.value);
 		writeFileSync(
 			jsonPath,

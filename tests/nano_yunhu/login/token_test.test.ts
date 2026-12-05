@@ -27,12 +27,12 @@ function makeLogger(): ILogger {
 	};
 }
 
-function userResponse(code: number = 1, msg: string = "ok"): TokenResponse {
+function userResponse(code: number = 1, message: string = "ok"): TokenResponse {
 	return {
 		success: true,
 		mimeType: "application/x-protobuf",
 		data: {
-			status: { requestId: 1n, code, msg },
+			header: { trackId: 1n, code, message },
 			data: {
 				id: "user-42",
 				name: "Test User",

@@ -21,42 +21,57 @@ describe("parseButton", (): void => {
 		expect(log.error).not.toHaveBeenCalled();
 	});
 
-	it("decodes nested action JSON while preserving row order and non-JSON values", (): void => {
+	it("preserves action types, string values and nested row order", (): void => {
 		const log = logger();
-		const rows = [
-			[
-				{ text: "action", value: '{"id":"42","type":1}' },
-				{ text: "empty", value: " " }
-			],
-			[
-				{ text: "null", value: "null" },
-				{ text: "object", value: { id: "43" } }
-			]
-		];
-		expect(parseButton(JSON.stringify(rows), log)).toEqual([
-			[
-				{ text: "action", value: { id: "42", type: 1 } },
-				{ text: "empty", value: " " }
-			],
-			rows[1]
+		const link = { text: "link", actionType: 1, url: "https://example.invalid" };
+		const action = { text: "action", actionType: 2, value: '{"id":"42","type":1}' };
+		const empty = { text: "empty", actionType: 3, value: " " };
+		const literal = { text: "null", actionType: 2, value: "null" };
+		expect(parseButton(JSON.stringify([[link, [[action], empty]], literal]), log)).toEqual([
+			[link, action, empty],
+			[literal]
 		]);
 		expect(log.error).not.toHaveBeenCalled();
 	});
 
-	it("retains an invalid action without discarding valid neighboring buttons", (): void => {
+	it("discards invalid buttons without losing valid neighbors or retaining unrelated fields", (): void => {
 		const log = logger();
-		expect(parseButton('[[{"text":"bad","value":"broken"},{"text":"good","value":"{\\"id\\":1}"}]]', log)).toEqual([
+		const rows = [
 			[
-				{ text: "bad", value: "broken" },
-				{ text: "good", value: { id: 1 } }
-			]
+				null,
+				{ text: "missing action", value: "value" },
+				{ text: "unknown action", actionType: 4, value: "value" },
+				{ text: "missing URL", actionType: 1 },
+				{ text: "invalid URL", actionType: 1, url: 42 },
+				{ text: "object value", actionType: 2, value: { id: "43" } },
+				{ text: "missing value", actionType: 3 },
+				{ text: 42, actionType: 2, value: "value" },
+				{ text: "link", actionType: 1, url: "https://example.invalid", value: "ignored" },
+				{ text: "plain value", actionType: 2, value: "broken", url: "ignored" }
+			],
+			[{}, null, []],
+			[{ text: "good", actionType: 3, value: '{"id":1}' }]
+		];
+		expect(parseButton(JSON.stringify(rows), log)).toEqual([
+			[
+				{ text: "link", actionType: 1, url: "https://example.invalid" },
+				{ text: "plain value", actionType: 2, value: "broken" }
+			],
+			[{ text: "good", actionType: 3, value: '{"id":1}' }]
 		]);
-		expect(log.error).toHaveBeenCalledWith("解析按钮 value 失败:", "broken");
+		expect(log.error).not.toHaveBeenCalled();
 	});
 
-	it.each(["{", "{}", "[{}]", "[null]"])("rejects malformed rows %j", (input: string): void => {
+	it.each(["{}", "[{}]", "[null]"])("ignores unsupported button structures %j", (input: string): void => {
 		const log = logger();
 		expect(parseButton(input, log)).toBeUndefined();
-		expect(log.error).toHaveBeenCalledWith("解析按钮失败:", input);
+		expect(log.error).not.toHaveBeenCalled();
+	});
+
+	it("reports malformed JSON", (): void => {
+		const log = logger();
+		expect(parseButton("{", log)).toBeUndefined();
+		expect(log.error).toHaveBeenCalledWith("解析按钮失败:", "{");
+		expect(log.error).toHaveBeenCalledWith(expect.any(SyntaxError));
 	});
 });

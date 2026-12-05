@@ -113,7 +113,7 @@ function makeClient(overrides: Partial<IWssClient> = {}) {
 }
 
 function acknowledge(socket: (typeof transport.sockets)[number]): void {
-	socket.receive(PWss.Heartbeat.encode({ base: { id: "ack-1", cmd: "heartbeat_ack" } }));
+	socket.receive(PWss.WSMessage.encode({ header: { reqId: "ack-1", cmd: "heartbeat_ack" } }));
 }
 
 beforeEach(() => {
@@ -158,19 +158,19 @@ describe("WssClient login and message decoding", () => {
 			socket.open();
 			socket.receive(
 				PWss.PushMessage.encode({
-					base: { id: "envelope-1", cmd },
-					data: { value: { msgId: "message-1", chatId: "chat-1", content: { text: "hello", mentionedId: ["user-2"] } } }
+					header: { reqId: "envelope-1", cmd },
+					data: { value: { msgId: "message-1", chatId: "chat-1", content: { text: "hello", at: ["user-2"] } } }
 				})
 			);
 			expect(onMessage).toHaveBeenCalledExactlyOnceWith(
 				ctx,
 				expect.objectContaining({
-					base: { id: "envelope-1", cmd },
+					header: { reqId: "envelope-1", cmd },
 					data: expect.objectContaining({
 						value: expect.objectContaining({
 							msgId: "message-1",
 							chatId: "chat-1",
-							content: expect.objectContaining({ text: "hello", mentionedId: ["user-2"] })
+							content: expect.objectContaining({ text: "hello", at: ["user-2"] })
 						})
 					})
 				}),
@@ -186,13 +186,13 @@ describe("WssClient login and message decoding", () => {
 		socket.open();
 		socket.receive(
 			PWss.DraftInput.encode({
-				base: { cmd: "draft_input" },
+				header: { cmd: "draft_input" },
 				data: { value: { chatId: "chat-1", input: "draft text" } }
 			})
 		);
 		socket.receive(
 			PWss.BotBoardMessage.encode({
-				base: { cmd: "bot_board_message" },
+				header: { cmd: "bot_board_message" },
 				data: { value: { botId: "bot-1", chatId: "chat-2", content: "board text", contentType: 1 } }
 			})
 		);
@@ -209,8 +209,12 @@ describe("WssClient login and message decoding", () => {
 		const { client, ctx, onMessage } = makeClient();
 		await client.connect();
 		transport.sockets[0].open();
-		transport.sockets[0].receive(PWss.Heartbeat.encode({ base: { id: "event-1", cmd } }));
-		expect(onMessage).toHaveBeenCalledExactlyOnceWith(ctx, { base: { id: "event-1", cmd } }, cmd);
+		transport.sockets[0].receive(PWss.WSMessage.encode({ header: { reqId: "event-1", cmd } }));
+		expect(onMessage).toHaveBeenCalledExactlyOnceWith(
+			ctx,
+			expect.objectContaining({ header: { reqId: "event-1", cmd } }),
+			cmd
+		);
 	});
 
 	it("accepts string transport data without losing the protobuf envelope", async () => {
@@ -218,11 +222,11 @@ describe("WssClient login and message decoding", () => {
 		await client.connect();
 		transport.sockets[0].open();
 		// An ASCII-only protobuf payload survives the string-to-Buffer transport conversion.
-		const raw = PWss.Heartbeat.encode({ base: { id: "event-1", cmd: "invite_apply" } });
+		const raw = PWss.WSMessage.encode({ header: { reqId: "event-1", cmd: "invite_apply" } });
 		transport.sockets[0].receive(raw.toString());
 		expect(onMessage).toHaveBeenCalledExactlyOnceWith(
 			ctx,
-			{ base: { id: "event-1", cmd: "invite_apply" } },
+			expect.objectContaining({ header: { reqId: "event-1", cmd: "invite_apply" } }),
 			"invite_apply"
 		);
 	});
@@ -234,13 +238,17 @@ describe("WssClient login and message decoding", () => {
 		socket.open();
 		// The envelope is valid, but a uint64 timestamp ends in an unterminated varint.
 		const malformed = Buffer.concat([
-			PWss.Heartbeat.encode({ base: { cmd: "push_message" } }),
+			PWss.WSMessage.encode({ header: { cmd: "push_message" } }),
 			Buffer.from([0x12, 0x04, 0x12, 0x02, 0x40, 0x80])
 		]);
 		socket.receive(malformed);
 		expect(onMessage).toHaveBeenCalledExactlyOnceWith(ctx, malformed.toString("hex"), false);
-		socket.receive(PWss.Heartbeat.encode({ base: { id: "valid-1", cmd: "invite_apply" } }));
-		expect(onMessage).toHaveBeenLastCalledWith(ctx, { base: { id: "valid-1", cmd: "invite_apply" } }, "invite_apply");
+		socket.receive(PWss.WSMessage.encode({ header: { reqId: "valid-1", cmd: "invite_apply" } }));
+		expect(onMessage).toHaveBeenLastCalledWith(
+			ctx,
+			expect.objectContaining({ header: { reqId: "valid-1", cmd: "invite_apply" } }),
+			"invite_apply"
+		);
 	});
 });
 
@@ -284,7 +292,11 @@ describe("WssClient heartbeats and reconnects", () => {
 		const socket = transport.sockets[0];
 		socket.open();
 		acknowledge(socket);
-		expect(onMessage).toHaveBeenCalledWith(ctx, { base: { id: "ack-1", cmd: "heartbeat_ack" } }, "heartbeat_ack");
+		expect(onMessage).toHaveBeenCalledWith(
+			ctx,
+			expect.objectContaining({ header: { reqId: "ack-1", cmd: "heartbeat_ack" } }),
+			"heartbeat_ack"
+		);
 		await vi.advanceTimersByTimeAsync(99);
 		expect(socket.sent).toHaveLength(2);
 		expect(socket.terminateCalls).toBe(0);
@@ -304,7 +316,9 @@ describe("WssClient heartbeats and reconnects", () => {
 		await client.connect();
 		const socket = transport.sockets[0];
 		socket.open();
-		socket.receive(PWss.PushMessage.encode({ base: { cmd: "push_message" }, data: { value: { msgId: "message-1" } } }));
+		socket.receive(
+			PWss.PushMessage.encode({ header: { cmd: "push_message" }, data: { value: { msgId: "message-1" } } })
+		);
 		await vi.advanceTimersByTimeAsync(35);
 		expect(socket.terminateCalls).toBe(1);
 	});

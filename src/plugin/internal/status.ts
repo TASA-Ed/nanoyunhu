@@ -9,7 +9,7 @@ export async function pluginStatus(ctx: HookContext, log: ILogger): Promise<void
 		chatId: ctx.event.msg?.data?.value?.chatId,
 		chatType: ctx.event.msg?.data?.value?.chatType,
 		contentType: 1,
-		data: {
+		content: {
 			text: `${ctx.ctx.appName} 信息\n版本: ${ctx.ctx.appVersion}\n平台: ${info.type} ${info.release} (${info.arch})\n运行时间: ${ctx.ctx.utils.formatTimestampDiff(Math.floor(ctx.ctx.startTimestamp.getTime() / 1000), Math.floor(new Date().getTime() / 1000))}`
 		}
 	};

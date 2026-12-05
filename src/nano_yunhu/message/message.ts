@@ -63,8 +63,8 @@ export function wssClientMessage(ctx: Context, data: unknown, type: PWss.CmdMap 
 }
 
 export function pushMessage(ctx: Context, msg: InferProtoModel<typeof PWss.PushMessage>, log: ILogger): void {
-	const chat = `[${msg?.data?.value?.chatType == 2 ? getGroupName(ctx, msg?.data?.value?.chatId) : msg?.data?.value?.sender?.name}(${msg?.data?.value?.chatId})]`;
-	const sender = `[${msg?.data?.value?.sender?.name}(${msg?.data?.value?.sender?.chatId})]`;
+	const chat = `[${msg?.data?.value?.chatType == 2 ? getGroupName(ctx, msg?.data?.value?.chatId) : msg?.data?.value?.sender?.senderNickname}(${msg?.data?.value?.chatId})]`;
+	const sender = `[${msg?.data?.value?.sender?.senderNickname}(${msg?.data?.value?.sender?.senderId})]`;
 	const { msgTypeText, msgContentText } = messageLog(msg?.data?.value?.contentType, msg?.data?.value?.content);
 	ctx.pluginManager.run("preMessage", { ctx, event: { msg } }).then((result) => ctx.pluginManager.postRun(result, log));
 	const button = parseButton(msg?.data?.value?.content?.buttons, log);
@@ -92,7 +92,7 @@ export function pushMessage(ctx: Context, msg: InferProtoModel<typeof PWss.PushM
 
 function messageLog(
 	msgType: number,
-	msgContent: InferProtoModel<typeof PWss.PushMessageContent>
+	msgContent: InferProtoModel<typeof PWss.Content>
 ): { msgTypeText: string; msgContentText: string } {
 	const messageTypeText = MESSAGE_TYPE_TEXT[msgType];
 	let msgTypeText: string = !messageTypeText ? "[未知消息]" : `[${messageTypeText}]`;
@@ -114,7 +114,7 @@ function messageLog(
 			msgContentText = `${msgContent.postTitle} ${msgContent.postId}`;
 			break;
 		case MESSAGE_TYPE_ENUM.STICKER:
-			msgContentText = `https://chat-img.jwznb.com/${msgContent.imageId}`;
+			msgContentText = `https://chat-img.jwznb.com/${msgContent.imageName}`;
 			break;
 		case MESSAGE_TYPE_ENUM.HTML:
 			msgContentText = contentLimit(msgContent.text);
@@ -126,7 +126,7 @@ function messageLog(
 			msgContentText = msgContent.audioUrl;
 			break;
 		case MESSAGE_TYPE_ENUM.CALL:
-			msgContentText = msgContent.callStatusText;
+			msgContentText = msgContent.liveStatusText;
 			break;
 		case MESSAGE_TYPE_ENUM.A2UI:
 			msgContentText = contentLimit(msgContent.text);

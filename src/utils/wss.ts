@@ -103,33 +103,31 @@ export class WssClient {
 		const cmdLower = cmd.toLowerCase() as PWss.CmdMap;
 		switch (cmdLower) {
 			case "heartbeat_ack":
-				return PWss.Heartbeat;
+				return PWss.WSMessage;
+			case "blocked_message":
 			case "push_message":
+			case "edit_message":
 				return PWss.PushMessage;
 			case "draft_input":
 				return PWss.DraftInput;
-			case "edit_message":
-				return PWss.PushMessage;
 			case "invite_apply":
-				return PWss.Heartbeat;
+				return PWss.WSMessage;
 			case "bot_board_message":
 				return PWss.BotBoardMessage;
-			case "blocked_message":
-				return PWss.PushMessage;
 			default:
 				return null;
 		}
 	}
 
 	/**
-	 * 从原始 Buffer 中提取 base.cmd(探针解码)
-	 * @description 所有消息 field-1 都是 {@link PWss.Base}，用任意含 base 字段的类型解一次即可
+	 * 从原始 Buffer 中提取 header.cmd(探针解码)
+	 * @description 所有消息 field-1 都是 {@link PWss.WSHeader}，用任意含 header 字段的类型解一次即可
 	 */
 	private probeCmd(raw: Buffer): string | null {
 		try {
-			const msg = PWss.Heartbeat.decode(raw);
-			if (msg.base && typeof msg.base.cmd === "string" && msg.base.cmd) {
-				return msg.base.cmd;
+			const msg = PWss.WSMessage.decode(raw);
+			if (msg.header && typeof msg.header.cmd === "string" && msg.header.cmd) {
+				return msg.header.cmd;
 			}
 		} catch (e: unknown) {
 			log.debug(e);
@@ -140,9 +138,9 @@ export class WssClient {
 	/** 解析服务端 protobuf 消息 */
 	private decodeMessage(raw: Buffer): unknown {
 		if (log.level === "trace") log.trace("Raw Hex:", raw.toString("hex"));
-		// 探针解码，读出 base.cmd
+		// 探针解码，读出 header.cmd
 		const cmd = this.probeCmd(raw);
-		log.trace(`探针解码 base.cmd="${cmd ?? "(未知)"}"`);
+		log.trace(`探针解码 header.cmd="${cmd ?? "(未知)"}"`);
 
 		// 根据 cmd 选择正确的解码器
 		const decoder = cmd ? this.getDecoderForCmd(cmd) : null;
@@ -153,7 +151,7 @@ export class WssClient {
 		}
 
 		// 使用对应的解码器或降级到心跳解码器
-		const finalDecoder = decoder ?? PWss.Heartbeat;
+		const finalDecoder = decoder ?? PWss.WSMessage;
 
 		try {
 			// typeproto 的 decode 函数直接返回解码后的对象
@@ -167,10 +165,10 @@ export class WssClient {
 	private readCmd(decoded: unknown): PWss.CmdMap | null {
 		if (!decoded || typeof decoded !== "object") return null;
 		const obj = decoded as Record<string, unknown>;
-		// 服务端消息统一从 base.cmd 读取
-		if (obj.base && typeof obj.base === "object") {
-			const base = obj.base as InferProtoModel<typeof PWss.Base>;
-			if (typeof base.cmd === "string") return base.cmd as PWss.CmdMap;
+		// 服务端消息统一从 header.cmd 读取
+		if (obj.header && typeof obj.header === "object") {
+			const header = obj.header as InferProtoModel<typeof PWss.WSHeader>;
+			if (typeof header.cmd === "string") return header.cmd as PWss.CmdMap;
 		}
 		return null;
 	}

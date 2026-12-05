@@ -23,7 +23,7 @@ export class FriendListHandler implements ISatoriHandler {
 	): Promise<List<Friend> | string | undefined> {
 		const list = await ctx.protocol.getAddressBookList(log);
 
-		if (list?.status?.code == 1) {
+		if (list?.header?.code == 1) {
 			rep.code(200);
 			log.debug(url, "HTTP 200");
 			rep.type("application/json");

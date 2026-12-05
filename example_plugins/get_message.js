@@ -9,13 +9,13 @@ export const hookNameList = ["preMessage"];
 
 export async function preMessage(ctx, log) {
 	if (ctx.event.msg?.data?.value?.content?.text !== "#取") return;
-	if (!ctx.event.msg?.data?.value?.quoteMsgId) {
+	if (!ctx.event.msg?.data?.value?.parentId) {
 		const msg = {
 			msgId: ctx.ctx.utils.generateMsgID(),
 			chatId: ctx.event.msg?.data?.value?.chatId,
 			chatType: ctx.event.msg?.data?.value?.chatType,
 			contentType: 1,
-			data: {
+			content: {
 				text: `请引用一个消息`
 			}
 		};
@@ -26,7 +26,7 @@ export async function preMessage(ctx, log) {
 		return;
 	}
 	const get = await ctx.ctx.protocol.getMessageById(
-		ctx.event.msg?.data?.value?.quoteMsgId,
+		ctx.event.msg?.data?.value?.parentId,
 		ctx.event.msg?.data?.value?.chatType,
 		ctx.event.msg?.data?.value?.chatId,
 		log
@@ -38,7 +38,7 @@ export async function preMessage(ctx, log) {
 			chatId: ctx.event.msg?.data?.value?.chatId,
 			chatType: ctx.event.msg?.data?.value?.chatType,
 			contentType: 1,
-			data: {
+			content: {
 				text: `获取失败`
 			}
 		};
@@ -53,7 +53,7 @@ export async function preMessage(ctx, log) {
 		chatId: ctx.event.msg?.data?.value?.chatId,
 		chatType: ctx.event.msg?.data?.value?.chatType,
 		contentType: 3,
-		data: {
+		content: {
 			text: `<details>
 ${JSON.stringify(
 	get,

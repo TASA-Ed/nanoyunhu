@@ -1,6 +1,6 @@
 import { ILogger, TWebRequestBase } from "#/types.ts";
 import { request } from "#/utils/http.ts";
-import { BASE_URL, PGroup, PGroupSend, PV1 } from "@nanoyunhu/yunhu-protobuf-typeproto";
+import { BASE_URL, PGroup, PGroupSend, PCommon } from "@nanoyunhu/yunhu-protobuf-typeproto";
 import type { InferProtoModel } from "@saltify/typeproto";
 import { TMessageTypeValues } from "../../../message/message.ts";
 import { getGroupInfoAsync } from "../../../cached/cached.ts";
@@ -21,7 +21,7 @@ export async function getGroup(
 		ctx.appConfig.network.httpTimeoutMs,
 		PGroup.GroupInfo
 	);
-	if (response.success && response.data.status.code === 1) {
+	if (response.success && response.data.header.code === 1) {
 		log.trace("Data:", response.data);
 		return response.data;
 	}
@@ -65,14 +65,14 @@ export async function quitGroup(ctx: Context, id: string, log: ILogger): Promise
 export async function dismissGroup(ctx: Context, id: string, log: ILogger): Promise<boolean> {
 	const buffer = PGroupSend.GroupInfo.encode({ groupId: id });
 
-	const response = await request<typeof PV1.Base>(
+	const response = await request<typeof PCommon.Common>(
 		`${BASE_URL.v1}group/dismiss-group`,
 		{ method: "POST", headers: { token: ctx.accountData.token }, body: Buffer.from(buffer) },
 		log,
 		ctx.appConfig.network.httpTimeoutMs,
-		PV1.Base
+		PCommon.Common
 	);
-	if (response.success && response.data.status.code === 1) {
+	if (response.success && response.data.header.code === 1) {
 		log.trace("Data:", response.data);
 		return true;
 	}
@@ -87,14 +87,14 @@ export async function editGroup(ctx: Context, id: string, info: Partial<TGroupCa
 
 	const buffer = PGroupSend.EditGroup.encode({ groupId: id, ...originGroupInfo, ...info });
 
-	const response = await request<typeof PV1.Base>(
+	const response = await request<typeof PCommon.Common>(
 		`${BASE_URL.v1}group/edit-group`,
 		{ method: "POST", headers: { token: ctx.accountData.token }, body: Buffer.from(buffer) },
 		log,
 		ctx.appConfig.network.httpTimeoutMs,
-		PV1.Base
+		PCommon.Common
 	);
-	if (response.success && response.data.status.code === 1) {
+	if (response.success && response.data.header.code === 1) {
 		log.trace("Data:", response.data);
 		return true;
 	}

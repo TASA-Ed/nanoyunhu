@@ -22,7 +22,7 @@ export async function getAddressBookList(
 		ctx.appConfig.network.httpTimeoutMs,
 		PFriend.AddressBookList
 	);
-	if (response.success && response.data.status.code === 1) {
+	if (response.success && response.data.header.code === 1) {
 		log.trace("Data:", response.data);
 		return response.data;
 	}

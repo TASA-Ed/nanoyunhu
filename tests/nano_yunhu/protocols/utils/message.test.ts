@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BASE_URL, PMsg, PMsgSend, PV1 } from "@nanoyunhu/yunhu-protobuf-typeproto";
+import { BASE_URL, PMsg, PMsgSend } from "@nanoyunhu/yunhu-protobuf-typeproto";
 import type { InferProtoModel, InferProtoModelInput } from "@saltify/typeproto";
 import type { Context } from "#/core/context.ts";
 import type { ILogger, TChatTypeValues } from "#/types.ts";
@@ -25,14 +25,14 @@ function messageData(msgId: string, text: string): MessageData {
 			msgId,
 			contentType: 1,
 			content: { text },
-			sender: { chatId: "sender-1", name: "发送者" },
+			sender: { senderId: "sender-1", senderNickname: "发送者" },
 			sendTimestampMs: 1700000000123n
 		})
 	);
 }
 
 function messageList(data: MessageData[], code: number = 1): MessageList {
-	return PMsg.ListMessage.decode(PMsg.ListMessage.encode({ status: { code }, data, total: data.length }));
+	return PMsg.ListMessage.decode(PMsg.ListMessage.encode({ header: { code }, data, total: data.length }));
 }
 
 const previous = messageData("previous", "前一条消息");
@@ -48,16 +48,22 @@ describe("sendMessage", (): void => {
 	it("serializes nested content, a quoted message and a large command ID without precision loss", async (): Promise<void> => {
 		const ctx = makeContext();
 		const log = makeLogger();
-		const send: InferProtoModelInput<typeof PMsgSend.SendMsg> = {
+		const send: InferProtoModelInput<typeof PMsgSend.MsgSendRequest> = {
 			msgId: "new-message",
 			chatId: "group-1",
 			chatType: 2,
 			contentType: 3,
-			data: { text: "**你好** 🌏\n第二行", buttons: '[[{"text":"按钮"}]]' },
-			commandId: 9007199254740993n,
-			quoteMsgId: "quoted-message"
+			content: { text: "**你好** 🌏\n第二行", buttons: '[[{"text":"按钮"}]]' },
+			instructionId: 9007199254740993n,
+			parentId: "quoted-message"
 		};
-		const data = PV1.Base.decode(PV1.Base.encode({ status: { code: 1, requestId: 9007199254740995n, msg: "sent" } }));
+		const data = PMsg.MsgSendResponse.decode(
+			PMsg.MsgSendResponse.encode({
+				header: { code: 1, trackId: 9007199254740995n, message: "sent" },
+				sequence: 9007199254740997n,
+				liveJoinToken: "live-join-token"
+			})
+		);
 		http.request.mockResolvedValue(success(data));
 
 		expect(await sendMessage(ctx, send, log)).toEqual(data);
@@ -66,17 +72,19 @@ describe("sendMessage", (): void => {
 			{ method: "POST", headers: { token: "account-token" }, body: expect.any(Buffer) },
 			log,
 			4321,
-			PV1.Base
+			PMsg.MsgSendResponse
 		);
-		expect(PMsgSend.SendMsg.decode(binaryBody(http.request.mock.calls[0]?.[1].body))).toMatchObject(send);
+		expect(PMsgSend.MsgSendRequest.decode(binaryBody(http.request.mock.calls[0]?.[1].body))).toMatchObject(send);
 	});
 
 	it.each([0, 2])("rejects protobuf status %i despite HTTP success", async (code: number): Promise<void> => {
-		http.request.mockResolvedValue(success(PV1.Base.decode(PV1.Base.encode({ status: { code } }))));
+		http.request.mockResolvedValue(
+			success(PMsg.MsgSendResponse.decode(PMsg.MsgSendResponse.encode({ header: { code } })))
+		);
 		expect(
 			await sendMessage(
 				makeContext(),
-				{ chatId: "group-1", chatType: 2, data: { text: "hello" }, contentType: 1 },
+				{ chatId: "group-1", chatType: 2, content: { text: "hello" }, contentType: 1 },
 				makeLogger()
 			)
 		).toBeUndefined();
@@ -179,7 +187,7 @@ const requestOperations: { name: string; invoke: (ctx: Context, log: ILogger) =>
 	{
 		name: "sendMessage",
 		invoke: (ctx: Context, log: ILogger): Promise<unknown> =>
-			sendMessage(ctx, { chatId: "group-1", chatType: 2, data: { text: "hello" }, contentType: 1 }, log)
+			sendMessage(ctx, { chatId: "group-1", chatType: 2, content: { text: "hello" }, contentType: 1 }, log)
 	},
 	{
 		name: "forwardMessage",

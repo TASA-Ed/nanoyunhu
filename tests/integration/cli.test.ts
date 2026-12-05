@@ -55,7 +55,7 @@ describe("CLI application integration", () => {
 			requests.push({ url: request.url, token: request.headers.token });
 			if (request.url === "/v1/user/info") {
 				response.writeHead(200, { "content-type": "application/octet-stream" });
-				response.end(PUser.SelfInfo.encode({ status: { code: 1 }, data: { id: USER_ID, name: "CLI User" } }));
+				response.end(PUser.SelfInfo.encode({ header: { code: 1 }, data: { id: USER_ID, name: "CLI User" } }));
 			} else if (request.url === `/v1/user/homepage?userId=${USER_ID}`) {
 				response.writeHead(200, { "content-type": "application/json" });
 				response.end(
@@ -76,7 +76,7 @@ describe("CLI application integration", () => {
 				const message = JSON.parse(raw.toString());
 				if (message.cmd === "login") logins.push(message.data);
 				if (message.cmd === "heartbeat") {
-					connection.send(PWss.Heartbeat.encode({ base: { cmd: "heartbeat_ack" } }));
+					connection.send(PWss.WSMessage.encode({ header: { cmd: "heartbeat_ack" } }));
 				}
 			});
 		});
@@ -224,28 +224,28 @@ BASE_URL.ws = "ws://127.0.0.1:${upstreamPort}/";
 			]);
 
 			const frame = PWss.PushMessage.encode({
-				base: { id: "cli-envelope", cmd: "push_message" },
+				header: { reqId: "cli-envelope", cmd: "push_message" },
 				data: {
 					value: {
 						msgId: "cli-message",
 						chatId: "sender-1",
 						chatType: 1,
 						contentType: 1,
-						sender: { chatId: "sender-1", chatType: 1, name: "Sender" },
+						sender: { senderId: "sender-1", senderType: 1, senderNickname: "Sender" },
 						content: { text: "hello from CLI integration" }
 					}
 				}
 			});
 			socket!.send(frame);
 			const msg = expect.objectContaining({
-				base: { id: "cli-envelope", cmd: "push_message" },
+				header: { reqId: "cli-envelope", cmd: "push_message" },
 				data: expect.objectContaining({
 					value: expect.objectContaining({
 						msgId: "cli-message",
 						chatId: "sender-1",
 						chatType: 1,
 						contentType: 1,
-						sender: expect.objectContaining({ chatId: "sender-1", name: "Sender" }),
+						sender: expect.objectContaining({ senderId: "sender-1", senderType: 1, senderNickname: "Sender" }),
 						content: expect.objectContaining({ text: "hello from CLI integration" })
 					})
 				})

@@ -25,7 +25,8 @@ export class ProtocolService {
 
 	getUser = (id: string, log: ILogger) => getUser(this.ctx, id, log);
 
-	sendMessage = (send: InferProtoModelInput<typeof PMsgSend.SendMsg>, log: ILogger) => sendMessage(this.ctx, send, log);
+	sendMessage = (send: InferProtoModelInput<typeof PMsgSend.MsgSendRequest>, log: ILogger) =>
+		sendMessage(this.ctx, send, log);
 	forwardMessage = (
 		msgId: string,
 		chatType: TChatTypeValues,

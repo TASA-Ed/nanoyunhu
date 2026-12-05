@@ -36,7 +36,7 @@ export async function tokenTestV1(token: string, log: ILogger): Promise<TTokenTe
 			PUser.SelfInfo
 		);
 
-		if (response.success && response.data?.status?.code === 1) {
+		if (response.success && response.data?.header?.code === 1) {
 			log.trace("Data:", response.data);
 			return {
 				success: true,
@@ -49,8 +49,8 @@ export async function tokenTestV1(token: string, log: ILogger): Promise<TTokenTe
 
 		if (response.success) {
 			log.debug("Failed:", response.data);
-			log.warn(`token ${token} 验证失败。（${response.data?.status?.code}）`);
-			return { success: false, error: response.data?.status?.msg as string };
+			log.warn(`token ${token} 验证失败。（${response.data?.header?.code}）`);
+			return { success: false, error: response.data?.header?.message as string };
 		}
 
 		if (response.kind === "http") {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BASE_URL, PGroup, PGroupSend, PV1 } from "@nanoyunhu/yunhu-protobuf-typeproto";
+import { BASE_URL, PGroup, PGroupSend, PCommon } from "@nanoyunhu/yunhu-protobuf-typeproto";
 import type { InferProtoModel } from "@saltify/typeproto";
 import type { Context } from "#/core/context.ts";
 import type { ILogger, TWebRequestBase } from "#/types.ts";
@@ -35,8 +35,10 @@ const original: TGroupCache = {
 	hideGroupMembers: true
 };
 
-function baseResponse(code: number = 1): InferProtoModel<typeof PV1.Base> {
-	return PV1.Base.decode(PV1.Base.encode({ status: { code, requestId: 10n, msg: code === 1 ? "ok" : "denied" } }));
+function baseResponse(code: number = 1): InferProtoModel<typeof PCommon.Common> {
+	return PCommon.Common.decode(
+		PCommon.Common.encode({ header: { code, trackId: 10n, message: code === 1 ? "ok" : "denied" } })
+	);
 }
 
 beforeEach((): void => {
@@ -51,7 +53,7 @@ describe("getGroup", (): void => {
 		const log = makeLogger();
 		const data = PGroup.GroupInfo.decode(
 			PGroup.GroupInfo.encode({
-				status: { code: 1 },
+				header: { code: 1 },
 				data: { groupId: "group-1", ...original, headcount: 123n, admin: ["admin-1"] }
 			})
 		);
@@ -65,13 +67,13 @@ describe("getGroup", (): void => {
 			4321,
 			PGroup.GroupInfo
 		);
-		expect(PGroupSend.GroupInfo.decode(binaryBody(dependencies.request.mock.calls[0]?.[1].body))).toEqual({
+		expect(PGroupSend.GroupInfo.decode(binaryBody(dependencies.request.mock.calls[0]?.[1].body))).toMatchObject({
 			groupId: "group-1"
 		});
 	});
 
 	it.each([0, 2])("rejects business status %i", async (code: number): Promise<void> => {
-		const data = PGroup.GroupInfo.decode(PGroup.GroupInfo.encode({ status: { code } }));
+		const data = PGroup.GroupInfo.decode(PGroup.GroupInfo.encode({ header: { code } }));
 		dependencies.request.mockResolvedValue(success(data));
 		expect(await getGroup(makeContext(), "group-1", makeLogger())).toBeUndefined();
 	});
@@ -129,9 +131,9 @@ describe("dismissGroup", (): void => {
 			{ method: "POST", headers: { token: "account-token" }, body: expect.any(Buffer) },
 			log,
 			4321,
-			PV1.Base
+			PCommon.Common
 		);
-		expect(PGroupSend.GroupInfo.decode(binaryBody(dependencies.request.mock.calls[0]?.[1].body))).toEqual({
+		expect(PGroupSend.GroupInfo.decode(binaryBody(dependencies.request.mock.calls[0]?.[1].body))).toMatchObject({
 			groupId: "group-1"
 		});
 	});
@@ -163,9 +165,9 @@ describe("editGroup", (): void => {
 			{ method: "POST", headers: { token: "account-token" }, body: expect.any(Buffer) },
 			log,
 			4321,
-			PV1.Base
+			PCommon.Common
 		);
-		expect(PGroupSend.EditGroup.decode(binaryBody(dependencies.request.mock.calls[0]?.[1].body))).toEqual({
+		expect(PGroupSend.EditGroup.decode(binaryBody(dependencies.request.mock.calls[0]?.[1].body))).toMatchObject({
 			groupId: "group-1",
 			...original,
 			...edits

@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, mkdirSync, writeFileSync, rmSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PWss } from "@nanoyunhu/yunhu-protobuf-typeproto";
 import type { Context } from "#/core/context.ts";
 import type { ILogger } from "#/types.ts";
 import { saveMessage } from "#/nano_yunhu/message/persistence.ts";
@@ -19,11 +20,19 @@ const log: ILogger = {
 type Message = Parameters<typeof saveMessage>[1];
 let root: string;
 function message(chatId: string, chatType: number, senderType: number = 1): Message {
-	return {
-		data: {
-			value: { chatId, chatType, sender: { chatId: "sender", chatType: senderType }, msgId: "message", sendTime: 123n }
-		}
-	} as unknown as Message;
+	return PWss.PushMessage.decode(
+		PWss.PushMessage.encode({
+			data: {
+				value: {
+					chatId,
+					chatType,
+					sender: { senderId: "sender", senderType },
+					msgId: "message",
+					sendTime: 123n
+				}
+			}
+		})
+	);
 }
 function path(type: string, id: string): string {
 	return join(root, "Nano_Yunhu", "Chats", type, id, "msg.json");
@@ -45,7 +54,7 @@ describe("saveMessage", (): void => {
 		[99, "Unknown"]
 	] as const)("persists chat type %i under %s and appends messages", (type: number, directory: string): void => {
 		const first = message("chat", type);
-		const second = { data: { value: { ...first.data.value, msgId: "second" } } } as Message;
+		const second: Message = { ...first, data: { ...first.data, value: { ...first.data.value, msgId: "second" } } };
 		saveMessage(ctx, first, log);
 		saveMessage(ctx, second, log);
 		const expected = JSON.parse(

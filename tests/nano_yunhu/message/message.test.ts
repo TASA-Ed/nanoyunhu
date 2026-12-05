@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PWss } from "@nanoyunhu/yunhu-protobuf-typeproto";
 import type { Context } from "#/core/context.ts";
 import type { ILogger } from "#/types.ts";
 import { pushMessage, wssClientMessage } from "#/nano_yunhu/message/message.ts";
@@ -19,18 +20,21 @@ const run = vi.fn<Context["pluginManager"]["run"]>();
 const postRun = vi.fn<Context["pluginManager"]["postRun"]>();
 const ctx = { pluginManager: { run, postRun } } as unknown as Context;
 type Message = Parameters<typeof pushMessage>[1];
-function message(contentType: number, content: object, chatType: number = 1): Message {
-	return {
-		data: {
-			value: {
-				chatType,
-				chatId: "chat",
-				sender: { name: "sender", chatId: "sender-id" },
-				contentType,
-				content: { buttons: "[]", ...content }
+type Content = Partial<Message["data"]["value"]["content"]>;
+function message(contentType: number, content: Content, chatType: number = 1): Message {
+	return PWss.PushMessage.decode(
+		PWss.PushMessage.encode({
+			data: {
+				value: {
+					chatType,
+					chatId: "chat",
+					sender: { senderNickname: "sender", senderId: "sender-id" },
+					contentType,
+					content: { buttons: "[]", ...content }
+				}
 			}
-		}
-	} as Message;
+		})
+	);
 }
 beforeEach((): void => {
 	vi.clearAllMocks();
@@ -43,14 +47,14 @@ describe("pushMessage", (): void => {
 		[3, { text: "markdown" }, "markdown"],
 		[4, { fileName: "file", fileUrl: "url" }, "file url"],
 		[6, { postTitle: "title", postId: "id" }, "title id"],
-		[7, { imageId: "sticker" }, "https://chat-img.jwznb.com/sticker"],
+		[7, { imageName: "sticker" }, "https://chat-img.jwznb.com/sticker"],
 		[8, { text: "html" }, "html"],
 		[10, { videoUrl: "video" }, "video"],
 		[11, { audioUrl: "audio" }, "audio"],
-		[13, { callStatusText: "ended" }, "ended"],
+		[13, { liveStatusText: "ended" }, "ended"],
 		[14, { text: "a2ui" }, "a2ui"],
 		[999, { text: "unknown" }, "unknown"]
-	] as const)("renders message content type %i", (type: number, content: object, expected: string): void => {
+	] as const)("renders message content type %i", (type: number, content: Content, expected: string): void => {
 		pushMessage(ctx, message(type, content), log);
 		expect(log.info).toHaveBeenCalledWith(
 			"[sender(chat)]",
@@ -84,10 +88,10 @@ describe("pushMessage", (): void => {
 					text: "hello",
 					buttons: JSON.stringify([
 						[
-							{ text: "A", value: "" },
-							{ text: "B", value: "" }
+							{ text: "A", actionType: 1, url: "https://example.invalid" },
+							{ text: "B", actionType: 2, value: "" }
 						],
-						[{ text: "C", value: "" }]
+						[{ text: "C", actionType: 3, value: "" }]
 					])
 				},
 				2

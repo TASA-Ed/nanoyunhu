@@ -1,24 +1,24 @@
 import { request } from "#/utils/http.ts";
 import { type ILogger, TChatTypeValues, TWebRequestBase } from "#/types.ts";
-import { BASE_URL, PMsgSend, PV1, PMsg } from "@nanoyunhu/yunhu-protobuf-typeproto";
+import { BASE_URL, PMsgSend, PCommon, PMsg } from "@nanoyunhu/yunhu-protobuf-typeproto";
 import type { InferProtoModel, InferProtoModelInput } from "@saltify/typeproto";
 import type { Context } from "#/core/context.ts";
 
 export async function sendMessage(
 	ctx: Context,
-	send: InferProtoModelInput<typeof PMsgSend.SendMsg>,
+	send: InferProtoModelInput<typeof PMsgSend.MsgSendRequest>,
 	log: ILogger
-): Promise<InferProtoModel<typeof PV1.Base> | undefined> {
-	const buffer = PMsgSend.SendMsg.encode(send);
+): Promise<InferProtoModel<typeof PMsg.MsgSendResponse> | undefined> {
+	const buffer = PMsgSend.MsgSendRequest.encode(send);
 
-	const response = await request<typeof PV1.Base, InferProtoModel<typeof PV1.Base>>(
+	const response = await request<typeof PMsg.MsgSendResponse, InferProtoModel<typeof PCommon.Common>>(
 		`${BASE_URL.v1}msg/send-message`,
 		{ method: "POST", headers: { token: ctx.accountData.token }, body: Buffer.from(buffer) },
 		log,
 		ctx.appConfig.network.httpTimeoutMs,
-		PV1.Base
+		PMsg.MsgSendResponse
 	);
-	if (response.success && response.data.status.code === 1) {
+	if (response.success && response.data.header.code === 1) {
 		log.trace("Data:", response.data);
 		return response.data;
 	}
@@ -60,7 +60,7 @@ export async function listMessageByMidSeq(
 ): Promise<InferProtoModel<typeof PMsg.ListMessage> | undefined> {
 	const buffer = PMsgSend.SendListMessageByMidSeq.encode(send);
 
-	const response = await request<typeof PMsg.ListMessage, InferProtoModel<typeof PV1.Base>>(
+	const response = await request<typeof PMsg.ListMessage, InferProtoModel<typeof PCommon.Common>>(
 		`${BASE_URL.v1}msg/list-message-by-mid-seq`,
 		{
 			method: "POST",
@@ -71,7 +71,7 @@ export async function listMessageByMidSeq(
 		ctx.appConfig.network.httpTimeoutMs,
 		PMsg.ListMessage
 	);
-	if (response.success && response.data.status.code === 1) {
+	if (response.success && response.data.header.code === 1) {
 		log.trace("Data:", response.data);
 		return response.data;
 	}
