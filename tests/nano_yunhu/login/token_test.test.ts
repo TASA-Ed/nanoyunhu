@@ -1,13 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PUser } from "@nanoyunhu/yunhu-protobuf-typeproto";
+import { PUser } from "@nanoyunhu/yunhu-protobuf-typeproto";
 import type { InferProtoModel } from "@saltify/typeproto";
 import type { ILogger } from "#/types.ts";
 import type { HttpResponse } from "#/utils/http.ts";
 import { HttpRequestFailedOn5Error } from "#/types.ts";
 import { tokenTestV1 } from "#/nano_yunhu/login/token_test.ts";
 
-type SelfInfo = InferProtoModel<typeof PUser.SelfInfo>;
-type TokenResponse = HttpResponse<SelfInfo>;
+type TokenResponse = HttpResponse<InferProtoModel<typeof PUser.UserInfoResponse>>;
 type RandomCase = { random: number; sn: number };
 type HttpErrorCase = { label: string; error: unknown; expected: string };
 type UnknownNetworkErrorCase = { label: string; error: unknown };
@@ -31,21 +30,12 @@ function userResponse(code: number = 1, message: string = "ok"): TokenResponse {
 	return {
 		success: true,
 		mimeType: "application/x-protobuf",
-		data: {
-			header: { trackId: 1n, code, message },
-			data: {
-				id: "user-42",
-				name: "Test User",
-				avatarUrl: "",
-				avatarId: 0n,
-				phone: "",
-				email: "",
-				coin: 0,
-				isVip: false,
-				vipExpiredTimestamp: 0n,
-				invitationCode: ""
-			}
-		}
+		data: PUser.UserInfoResponse.decode(
+			PUser.UserInfoResponse.encode({
+				header: { trackId: 1n, code, message },
+				user: { userId: "user-42", nickname: "Test User" }
+			})
+		)
 	};
 }
 

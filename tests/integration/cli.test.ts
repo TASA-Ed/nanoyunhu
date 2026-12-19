@@ -55,7 +55,9 @@ describe("CLI application integration", () => {
 			requests.push({ url: request.url, token: request.headers.token });
 			if (request.url === "/v1/user/info") {
 				response.writeHead(200, { "content-type": "application/octet-stream" });
-				response.end(PUser.SelfInfo.encode({ header: { code: 1 }, data: { id: USER_ID, name: "CLI User" } }));
+				response.end(
+					PUser.UserInfoResponse.encode({ header: { code: 1 }, user: { userId: USER_ID, nickname: "CLI User" } })
+				);
 			} else if (request.url === `/v1/user/homepage?userId=${USER_ID}`) {
 				response.writeHead(200, { "content-type": "application/json" });
 				response.end(

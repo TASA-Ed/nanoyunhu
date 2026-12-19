@@ -51,16 +51,18 @@ export function queryGroup(ctx: Context, groupId: string, log: ILogger): Promise
 		.getGroup(groupId, log)
 		.then((info) => {
 			if (!info) throw new Error("HTTP Error");
+			const { group } = info;
 			const cache: TGroupCache = {
-				name: info.data.name,
-				introduction: info.data.introduction,
-				avatarUrl: info.data.avatarUrl,
-				directJoin: info.data.directJoin,
-				categoryId: info.data.categoryId,
-				categoryName: info.data.categoryName,
-				private: info.data.private,
-				historyMsg: info.data.historyMsg,
-				hideGroupMembers: info.data.hideGroupMembers
+				name: group.name,
+				introduction: group.introduction,
+				avatarUrl: group.avatarUrl,
+				alwaysAgree: group.alwaysAgree,
+				readHistory: group.readHistory,
+				category: group.category,
+				categoryId: group.categoryId,
+				private: group.private,
+				hideMember: group.hideMember,
+				blockFriends: group.blockFriends
 			};
 			groupNameCache[groupId] = cache;
 			return cache;

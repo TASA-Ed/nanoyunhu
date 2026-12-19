@@ -65,12 +65,12 @@ export async function quitGroup(ctx: Context, id: string, log: ILogger): Promise
 export async function dismissGroup(ctx: Context, id: string, log: ILogger): Promise<boolean> {
 	const buffer = PGroupSend.GroupInfo.encode({ groupId: id });
 
-	const response = await request<typeof PCommon.Common>(
+	const response = await request<typeof PCommon.ThinResponse>(
 		`${BASE_URL.v1}group/dismiss-group`,
 		{ method: "POST", headers: { token: ctx.accountData.token }, body: Buffer.from(buffer) },
 		log,
 		ctx.appConfig.network.httpTimeoutMs,
-		PCommon.Common
+		PCommon.ThinResponse
 	);
 	if (response.success && response.data.header.code === 1) {
 		log.trace("Data:", response.data);
@@ -85,14 +85,14 @@ export async function editGroup(ctx: Context, id: string, info: Partial<TGroupCa
 	const originGroupInfo = await getGroupInfoAsync(ctx, id);
 	if (!originGroupInfo) return false;
 
-	const buffer = PGroupSend.EditGroup.encode({ groupId: id, ...originGroupInfo, ...info });
+	const buffer = PGroupSend.GroupEditRequest.encode({ ...originGroupInfo, ...info, chatId: id });
 
-	const response = await request<typeof PCommon.Common>(
+	const response = await request<typeof PCommon.ThinResponse>(
 		`${BASE_URL.v1}group/edit-group`,
 		{ method: "POST", headers: { token: ctx.accountData.token }, body: Buffer.from(buffer) },
 		log,
 		ctx.appConfig.network.httpTimeoutMs,
-		PCommon.Common
+		PCommon.ThinResponse
 	);
 	if (response.success && response.data.header.code === 1) {
 		log.trace("Data:", response.data);

@@ -27,17 +27,18 @@ const original: TGroupCache = {
 	name: "原群名",
 	introduction: "原介绍",
 	avatarUrl: "https://example.invalid/avatar",
-	directJoin: true,
-	historyMsg: true,
-	categoryName: "原分类",
+	alwaysAgree: 1n,
+	readHistory: 1n,
+	category: "原分类",
 	categoryId: 9007199254740993n,
-	private: true,
-	hideGroupMembers: true
+	private: 1,
+	hideMember: 1n,
+	blockFriends: 1n
 };
 
-function baseResponse(code: number = 1): InferProtoModel<typeof PCommon.Common> {
-	return PCommon.Common.decode(
-		PCommon.Common.encode({ header: { code, trackId: 10n, message: code === 1 ? "ok" : "denied" } })
+function baseResponse(code: number = 1): InferProtoModel<typeof PCommon.ThinResponse> {
+	return PCommon.ThinResponse.decode(
+		PCommon.ThinResponse.encode({ header: { code, trackId: 10n, message: code === 1 ? "ok" : "denied" } })
 	);
 }
 
@@ -54,7 +55,7 @@ describe("getGroup", (): void => {
 		const data = PGroup.GroupInfo.decode(
 			PGroup.GroupInfo.encode({
 				header: { code: 1 },
-				data: { groupId: "group-1", ...original, headcount: 123n, admin: ["admin-1"] }
+				group: { groupId: "group-1", ...original, headcount: 123n, admins: ["admin-1"] }
 			})
 		);
 		dependencies.request.mockResolvedValue(success(data));
@@ -131,7 +132,7 @@ describe("dismissGroup", (): void => {
 			{ method: "POST", headers: { token: "account-token" }, body: expect.any(Buffer) },
 			log,
 			4321,
-			PCommon.Common
+			PCommon.ThinResponse
 		);
 		expect(PGroupSend.GroupInfo.decode(binaryBody(dependencies.request.mock.calls[0]?.[1].body))).toMatchObject({
 			groupId: "group-1"
@@ -152,9 +153,9 @@ describe("editGroup", (): void => {
 		const edits: Partial<TGroupCache> = {
 			name: "新群名",
 			introduction: "",
-			directJoin: false,
-			private: false,
-			hideGroupMembers: false
+			alwaysAgree: 0n,
+			private: 0,
+			hideMember: 0n
 		};
 		dependencies.getGroupInfoAsync.mockResolvedValue(cached);
 		dependencies.request.mockResolvedValue(success(baseResponse()));
@@ -165,10 +166,10 @@ describe("editGroup", (): void => {
 			{ method: "POST", headers: { token: "account-token" }, body: expect.any(Buffer) },
 			log,
 			4321,
-			PCommon.Common
+			PCommon.ThinResponse
 		);
-		expect(PGroupSend.EditGroup.decode(binaryBody(dependencies.request.mock.calls[0]?.[1].body))).toMatchObject({
-			groupId: "group-1",
+		expect(PGroupSend.GroupEditRequest.decode(binaryBody(dependencies.request.mock.calls[0]?.[1].body))).toMatchObject({
+			chatId: "group-1",
 			...original,
 			...edits
 		});

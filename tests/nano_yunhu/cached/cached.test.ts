@@ -5,7 +5,7 @@ import type { TGroupCache } from "#/nano_yunhu/protocols/utils/group/group_types
 import type { TUser } from "#/nano_yunhu/protocols/utils/user/user_types.ts";
 import type * as CachedModule from "#/nano_yunhu/cached/cached.ts";
 import type { InferProtoModel } from "@saltify/typeproto";
-import type { PGroup } from "@nanoyunhu/yunhu-protobuf-typeproto";
+import { PGroup } from "@nanoyunhu/yunhu-protobuf-typeproto";
 
 type GroupResponse = InferProtoModel<typeof PGroup.GroupInfo>;
 let cached: typeof CachedModule;
@@ -25,13 +25,15 @@ const group: TGroupCache = {
 	name: "测试群",
 	introduction: "介绍",
 	avatarUrl: "https://example.invalid/avatar",
-	directJoin: true,
+	alwaysAgree: 1n,
 	categoryId: 42n,
-	categoryName: "分类",
-	private: false,
-	historyMsg: true,
-	hideGroupMembers: false
+	category: "分类",
+	private: 0,
+	readHistory: 1n,
+	hideMember: 0n,
+	blockFriends: 1n
 };
+const groupResponse = PGroup.GroupInfo.decode(PGroup.GroupInfo.encode({ group: { ...group, groupId: "group-1" } }));
 const user: TUser = {
 	code: 1,
 	msg: "ok",
@@ -69,7 +71,7 @@ describe("group cache", (): void => {
 		const query = cached.queryGroup(ctx, "group-1", log);
 		expect(cached.queryGroup(ctx, "group-1", log)).toBe(query);
 		expect(getGroup).toHaveBeenCalledTimes(1);
-		resolve({ data: group } as GroupResponse);
+		resolve(groupResponse);
 		expect(await pending).toEqual(group);
 		expect(await query).toEqual(group);
 		expect(cached.getGroupName(ctx, "group-1")).toBe(group.name);
@@ -84,14 +86,14 @@ describe("group cache", (): void => {
 			else getGroup.mockRejectedValueOnce(new Error("offline"));
 			expect(await cached.queryGroup(ctx, "group-1", log)).toBeNull();
 			expect(log.warn).toHaveBeenCalledTimes(1);
-			getGroup.mockResolvedValueOnce({ data: group } as GroupResponse);
+			getGroup.mockResolvedValueOnce(groupResponse);
 			expect(await cached.getGroupInfoAsync(ctx, "group-1")).toEqual(group);
 			expect(getGroup).toHaveBeenCalledTimes(2);
 		}
 	);
 
 	it("returns undefined for a failed blocking lookup without poisoning another group", async (): Promise<void> => {
-		getGroup.mockResolvedValueOnce(undefined).mockResolvedValueOnce({ data: group } as GroupResponse);
+		getGroup.mockResolvedValueOnce(undefined).mockResolvedValueOnce(groupResponse);
 		expect(await cached.getGroupInfoAsync(ctx, "missing")).toBeUndefined();
 		expect(await cached.getGroupInfoAsync(ctx, "other")).toEqual(group);
 		expect(cached.getGroupName(ctx, "other")).toBe(group.name);

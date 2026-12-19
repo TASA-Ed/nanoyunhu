@@ -33,7 +33,7 @@ export class ProtocolService {
 		target: { chatId: string; chatType: TChatTypeValues }[],
 		log: ILogger
 	) => forwardMessage(this.ctx, msgId, chatType, target, log);
-	listMessageByMidSeq = (send: InferProtoModelInput<typeof PMsgSend.SendListMessageByMidSeq>, log: ILogger) =>
+	listMessageByMidSeq = (send: InferProtoModelInput<typeof PMsgSend.MsgListBySeqRequest>, log: ILogger) =>
 		listMessageByMidSeq(this.ctx, send, log);
 	getMessageById = (msgId: string, chatType: TChatTypeValues, chatId: string, log: ILogger) =>
 		getMessageById(this.ctx, msgId, chatType, chatId, log);

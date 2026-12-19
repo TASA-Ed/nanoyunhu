@@ -15,30 +15,32 @@ import { binaryBody, makeContext, makeLogger, success, transportFailures } from 
 const http = vi.hoisted(() => ({ request: vi.fn<typeof request>() }));
 vi.mock("#/utils/http.ts", () => ({ request: http.request }));
 
-type MessageData = InferProtoModel<typeof PMsg.ListMessageData>;
-type MessageList = InferProtoModel<typeof PMsg.ListMessage>;
-type ListInput = InferProtoModelInput<typeof PMsgSend.SendListMessageByMidSeq>;
+type MessageData = InferProtoModel<typeof PMsg.MsgListResponseMsgItem>;
+type MessageList = InferProtoModel<typeof PMsg.MsgListBySeqResponse>;
+type ListInput = InferProtoModelInput<typeof PMsgSend.MsgListBySeqRequest>;
 
 function messageData(msgId: string, text: string): MessageData {
-	return PMsg.ListMessageData.decode(
-		PMsg.ListMessageData.encode({
+	return PMsg.MsgListResponseMsgItem.decode(
+		PMsg.MsgListResponseMsgItem.encode({
 			msgId,
 			contentType: 1,
 			content: { text },
 			sender: { senderId: "sender-1", senderNickname: "发送者" },
-			sendTimestampMs: 1700000000123n
+			sendTime: 1700000000123n
 		})
 	);
 }
 
 function messageList(data: MessageData[], code: number = 1): MessageList {
-	return PMsg.ListMessage.decode(PMsg.ListMessage.encode({ header: { code }, data, total: data.length }));
+	return PMsg.MsgListBySeqResponse.decode(
+		PMsg.MsgListBySeqResponse.encode({ header: { code }, msgs: data, total: data.length })
+	);
 }
 
 const previous = messageData("previous", "前一条消息");
 const target = messageData("target", "目标消息");
 const next = messageData("next", "后一条消息");
-const query: ListInput = { msgSeq: -1, chatType: 2, chatId: "group-1", msgCount: 1, msgId: "target" };
+const query: ListInput = { sequence: -1, chatType: 2, chatId: "group-1", afterSize: 1, msgId: "target" };
 
 beforeEach((): void => {
 	http.request.mockReset();
@@ -144,8 +146,8 @@ describe("listMessageByMidSeq", (): void => {
 	it.each<{ label: string; input: ListInput }>([
 		{ label: "message ID with the negative sequence sentinel", input: query },
 		{
-			label: "sequence zero with a large optional cursor",
-			input: { ...query, msgSeq: 0, msgCount: 30, field6: 9007199254740993n }
+			label: "sequence zero with different before and after sizes",
+			input: { ...query, sequence: 0, afterSize: 30, beforeSize: 10, size: 40 }
 		}
 	])(
 		"encodes a query by $label and preserves decoded message content",
@@ -161,9 +163,9 @@ describe("listMessageByMidSeq", (): void => {
 				{ method: "POST", headers: { token: "account-token" }, body: expect.any(Uint8Array) },
 				log,
 				4321,
-				PMsg.ListMessage
+				PMsg.MsgListBySeqResponse
 			);
-			expect(PMsgSend.SendListMessageByMidSeq.decode(binaryBody(http.request.mock.calls[0]?.[1].body))).toMatchObject(
+			expect(PMsgSend.MsgListBySeqRequest.decode(binaryBody(http.request.mock.calls[0]?.[1].body))).toMatchObject(
 				input
 			);
 		}
@@ -171,7 +173,7 @@ describe("listMessageByMidSeq", (): void => {
 
 	it("accepts a successful empty history", async (): Promise<void> => {
 		http.request.mockResolvedValue(success(messageList([])));
-		expect((await listMessageByMidSeq(makeContext(), query, makeLogger()))?.data).toEqual([]);
+		expect((await listMessageByMidSeq(makeContext(), query, makeLogger()))?.msgs).toEqual([]);
 	});
 
 	it.each([0, 2])(
@@ -235,7 +237,7 @@ describe("getMessageById", (): void => {
 			http.request.mockResolvedValue(success(messageList(data)));
 
 			expect(await getMessageById(ctx, "target", 2, "group-1", makeLogger())).toEqual(expected);
-			expect(PMsgSend.SendListMessageByMidSeq.decode(binaryBody(http.request.mock.calls[0]?.[1].body))).toMatchObject(
+			expect(PMsgSend.MsgListBySeqRequest.decode(binaryBody(http.request.mock.calls[0]?.[1].body))).toMatchObject(
 				query
 			);
 		}

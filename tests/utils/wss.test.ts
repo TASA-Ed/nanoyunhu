@@ -205,6 +205,21 @@ describe("WssClient login and message decoding", () => {
 		]);
 	});
 
+	it("preserves the command and payload for chat name and avatar updates", async (): Promise<void> => {
+		const { client, onMessage } = makeClient();
+		await client.connect();
+		const socket = transport.sockets[0];
+		socket.open();
+		const name = { chatId: "group-1", chatType: 2, name: "新群名" };
+		const avatar = { chatId: "user-1", chatType: 1, avatarUrl: "https://example.invalid/avatar" };
+		socket.receive(PWss.UpdateChatName.encode({ header: { cmd: "updateChatName" }, data: { value: name } }));
+		socket.receive(PWss.UpdateChatAvatar.encode({ header: { cmd: "updateChatAvatar" }, data: { value: avatar } }));
+		expect(onMessage.mock.calls.map(([, message, cmd]) => ({ value: message.data.value, cmd }))).toEqual([
+			{ value: name, cmd: "updateChatName" },
+			{ value: avatar, cmd: "updateChatAvatar" }
+		]);
+	});
+
 	it.each(["invite_apply", "future_command"])("keeps a base-only %s message readable", async (cmd) => {
 		const { client, ctx, onMessage } = makeClient();
 		await client.connect();

@@ -100,8 +100,7 @@ export class WssClient {
 
 	/** 根据 cmd 获取对应的解码器 */
 	private getDecoderForCmd(cmd: string): ProtoMessage<any> | null {
-		const cmdLower = cmd.toLowerCase() as PWss.CmdMap;
-		switch (cmdLower) {
+		switch (cmd.toLowerCase()) {
 			case "heartbeat_ack":
 				return PWss.WSMessage;
 			case "blocked_message":
@@ -114,6 +113,10 @@ export class WssClient {
 				return PWss.WSMessage;
 			case "bot_board_message":
 				return PWss.BotBoardMessage;
+			case "updatechatname":
+				return PWss.UpdateChatName;
+			case "updatechatavatar":
+				return PWss.UpdateChatAvatar;
 			default:
 				return null;
 		}

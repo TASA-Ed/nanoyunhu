@@ -11,7 +11,7 @@ export async function sendMessage(
 ): Promise<InferProtoModel<typeof PMsg.MsgSendResponse> | undefined> {
 	const buffer = PMsgSend.MsgSendRequest.encode(send);
 
-	const response = await request<typeof PMsg.MsgSendResponse, InferProtoModel<typeof PCommon.Common>>(
+	const response = await request<typeof PMsg.MsgSendResponse, InferProtoModel<typeof PCommon.ThinResponse>>(
 		`${BASE_URL.v1}msg/send-message`,
 		{ method: "POST", headers: { token: ctx.accountData.token }, body: Buffer.from(buffer) },
 		log,
@@ -55,12 +55,12 @@ export async function forwardMessage(
 
 export async function listMessageByMidSeq(
 	ctx: Context,
-	send: InferProtoModelInput<typeof PMsgSend.SendListMessageByMidSeq>,
+	send: InferProtoModelInput<typeof PMsgSend.MsgListBySeqRequest>,
 	log: ILogger
-): Promise<InferProtoModel<typeof PMsg.ListMessage> | undefined> {
-	const buffer = PMsgSend.SendListMessageByMidSeq.encode(send);
+): Promise<InferProtoModel<typeof PMsg.MsgListBySeqResponse> | undefined> {
+	const buffer = PMsgSend.MsgListBySeqRequest.encode(send);
 
-	const response = await request<typeof PMsg.ListMessage, InferProtoModel<typeof PCommon.Common>>(
+	const response = await request<typeof PMsg.MsgListBySeqResponse, InferProtoModel<typeof PCommon.ThinResponse>>(
 		`${BASE_URL.v1}msg/list-message-by-mid-seq`,
 		{
 			method: "POST",
@@ -69,7 +69,7 @@ export async function listMessageByMidSeq(
 		},
 		log,
 		ctx.appConfig.network.httpTimeoutMs,
-		PMsg.ListMessage
+		PMsg.MsgListBySeqResponse
 	);
 	if (response.success && response.data.header.code === 1) {
 		log.trace("Data:", response.data);
@@ -96,19 +96,17 @@ export async function getMessageById(
 	chatType: TChatTypeValues,
 	chatId: string,
 	log: ILogger
-): Promise<InferProtoModel<typeof PMsg.ListMessageData> | undefined> {
+): Promise<InferProtoModel<typeof PMsg.MsgListResponseMsgItem> | undefined> {
 	const result = await ctx.protocol.listMessageByMidSeq(
 		{
-			msgSeq: -1,
+			sequence: -1,
 			chatType,
 			chatId,
-			msgCount: 1,
+			afterSize: 1,
 			msgId
 		},
 		log
 	);
-	if (result && result?.data?.length === 2 && result?.data[1]?.msgId === msgId) {
-		return result?.data[1];
-	}
-	return undefined;
+	const msgs = result?.msgs;
+	return msgs?.length === 2 && msgs[1].msgId === msgId ? msgs[1] : undefined;
 }

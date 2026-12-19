@@ -17,14 +17,14 @@ describe("getAddressBookList", (): void => {
 	it("requests a full protobuf address book and preserves user, group and bot categories", async (): Promise<void> => {
 		const ctx = makeContext();
 		const log = makeLogger();
-		const data = PFriend.AddressBookList.decode(
-			PFriend.AddressBookList.encode({
+		const data = PFriend.AddressBookResponse.decode(
+			PFriend.AddressBookResponse.encode({
 				header: { code: 1, trackId: 7n, message: "ok" },
-				md5: "server-digest",
-				data: [
-					{ listName: "用户", chatType: 1, data: [{ chatId: "user-1", remark: "好友备注", name: "原名" }] },
-					{ listName: "我加入的群聊", chatType: 2, data: [{ chatId: "group-1", permissionLevel: 100 }] },
-					{ listName: "机器人", chatType: 3, data: [{ chatId: "bot-1", noDisturb: true }] }
+				hash: "server-digest",
+				list: [
+					{ title: "用户", chatType: 1, list: [{ id: "user-1", name: "好友备注", nickname: "原名" }] },
+					{ title: "我加入的群聊", chatType: 2, list: [{ id: "group-1", isMine: 100n }] },
+					{ title: "机器人", chatType: 3, list: [{ id: "bot-1", noNotify: 1n }] }
 				]
 			})
 		);
@@ -36,21 +36,23 @@ describe("getAddressBookList", (): void => {
 			{ method: "POST", headers: { token: "account-token" }, body: expect.any(Buffer) },
 			log,
 			4321,
-			PFriend.AddressBookList
+			PFriend.AddressBookResponse
 		);
-		expect(PFriendSend.AddressBookList.decode(binaryBody(http.request.mock.calls[0]?.[1].body))).toMatchObject({
-			md5: ""
+		expect(PFriendSend.AddressBookRequest.decode(binaryBody(http.request.mock.calls[0]?.[1].body))).toMatchObject({
+			hash: ""
 		});
 	});
 
 	it("accepts an empty successful address book", async (): Promise<void> => {
-		const data = PFriend.AddressBookList.decode(PFriend.AddressBookList.encode({ header: { code: 1 }, data: [] }));
+		const data = PFriend.AddressBookResponse.decode(
+			PFriend.AddressBookResponse.encode({ header: { code: 1 }, list: [] })
+		);
 		http.request.mockResolvedValue(success(data));
-		expect((await getAddressBookList(makeContext(), makeLogger()))?.data).toEqual([]);
+		expect((await getAddressBookList(makeContext(), makeLogger()))?.list).toEqual([]);
 	});
 
 	it.each([0, 2])("rejects business status %i even when HTTP succeeds", async (code: number): Promise<void> => {
-		const data = PFriend.AddressBookList.decode(PFriend.AddressBookList.encode({ header: { code } }));
+		const data = PFriend.AddressBookResponse.decode(PFriend.AddressBookResponse.encode({ header: { code } }));
 		http.request.mockResolvedValue(success(data));
 		expect(await getAddressBookList(makeContext(), makeLogger())).toBeUndefined();
 	});

@@ -33,9 +33,9 @@ export function decodeUser(user: TUser): User {
 
 export function decodeGroupToChannel(group: InferProtoModel<typeof PGroup.GroupInfo>): Channel {
 	return {
-		id: group.data.groupId,
+		id: group.group.groupId,
 		type: Channel.Type.TEXT,
-		name: group.data.name
+		name: group.group.name
 	};
 }
 
@@ -48,16 +48,16 @@ export function decodeUserToChannel(user: TUser): Channel {
 }
 
 export function decodeAddressBookToFriend(
-	friend: InferProtoModel<typeof PFriend.AddressBookDataList>,
+	friend: InferProtoModel<typeof PFriend.AddressBookInfo>,
 	isBot = false
 ): Friend {
 	return {
 		user: {
-			nick: friend.name,
-			id: friend.chatId,
+			nick: friend.nickname,
+			id: friend.id,
 			avatar: friend.avatarUrl,
 			isBot
 		},
-		nick: friend.remark
+		nick: friend.name
 	};
 }

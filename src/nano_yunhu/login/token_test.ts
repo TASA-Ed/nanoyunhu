@@ -28,20 +28,20 @@ const USER_INFO_URL_V1 = BASE_URL.v1 + "user/info";
  */
 export async function tokenTestV1(token: string, log: ILogger): Promise<TTokenTest> {
 	for (let attempt = 1; attempt <= 5; attempt++) {
-		const response = await request<typeof PUser.SelfInfo>(
+		const response = await request<typeof PUser.UserInfoResponse>(
 			USER_INFO_URL_V1,
 			{ headers: { token } },
 			log,
 			8000,
-			PUser.SelfInfo
+			PUser.UserInfoResponse
 		);
 
 		if (response.success && response.data?.header?.code === 1) {
 			log.trace("Data:", response.data);
 			return {
 				success: true,
-				userId: response.data?.data?.id as string,
-				userName: response.data?.data?.name as string,
+				userId: response.data.user.userId,
+				userName: response.data.user.nickname,
 				token,
 				sn: Math.floor(Math.random() * 900000) + 100000
 			};

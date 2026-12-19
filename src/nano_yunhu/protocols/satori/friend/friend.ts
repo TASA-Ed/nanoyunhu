@@ -3,8 +3,7 @@ import type { FastifyReply } from "fastify";
 import type { ILogger } from "#/types.ts";
 import { Friend, type List } from "@satorijs/protocol";
 import { decodeAddressBookToFriend } from "../server_utils.ts";
-import type { PFriend } from "@nanoyunhu/yunhu-protobuf-typeproto";
-import type { InferProtoModel } from "@saltify/typeproto";
+import { PCommon } from "@nanoyunhu/yunhu-protobuf-typeproto";
 import type { Context } from "#/core/context.ts";
 
 export class FriendListHandler implements ISatoriHandler {
@@ -21,21 +20,18 @@ export class FriendListHandler implements ISatoriHandler {
 		log: ILogger,
 		ctx: Context
 	): Promise<List<Friend> | string | undefined> {
-		const list = await ctx.protocol.getAddressBookList(log);
+		const addressBook = await ctx.protocol.getAddressBookList(log);
 
-		if (list?.header?.code == 1) {
+		if (addressBook) {
 			rep.code(200);
 			log.debug(url, "HTTP 200");
 			rep.type("application/json");
-			for (const friend of list.data) {
-				if (friend.listName === "好友") {
-					return {
-						data: friend.data.map((item: InferProtoModel<typeof PFriend.AddressBookDataList>) => {
-							return decodeAddressBookToFriend(item);
-						})
-					};
+			for (const category of addressBook.list) {
+				if (category.chatType === PCommon.ChatType.CT_P2P) {
+					return { data: category.list.map((item): Friend => decodeAddressBookToFriend(item)) };
 				}
 			}
+			return { data: [] };
 		}
 
 		rep.code(500);

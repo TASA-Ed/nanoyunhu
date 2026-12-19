@@ -17,7 +17,7 @@ function fixture(event: HookContext["event"]) {
 		child: vi.fn<ILogger["child"]>(),
 		level: "info"
 	};
-	const sendMessage = vi.fn().mockResolvedValue({ status: { code: 1 } });
+	const sendMessage = vi.fn().mockResolvedValue({ header: { code: 1 } });
 	const utils = {
 		getSystemInfo: vi.fn(() => ({ type: "test-os", release: "6.1", arch: "x64" })),
 		generateMsgID: vi.fn(() => "generated-message-id"),
@@ -86,13 +86,13 @@ describe("pluginStatus", () => {
 				chatId,
 				chatType,
 				contentType: 1,
-				data: { text: expect.any(String) }
+				content: { text: expect.any(String) }
 			});
-			expect(message.data.text).toContain("test-app");
-			expect(message.data.text).toContain("1.2.3");
-			expect(message.data.text).toContain("test-os 6.1 (x64)");
+			expect(message.content.text).toContain("test-app");
+			expect(message.content.text).toContain("1.2.3");
+			expect(message.content.text).toContain("test-os 6.1 (x64)");
 			const uptime = formatTimestampDiff(Math.floor(started.getTime() / 1000), Math.floor(now.getTime() / 1000));
-			expect(message.data.text).toContain(uptime);
+			expect(message.content.text).toContain(uptime);
 			expect(log.warn).not.toHaveBeenCalled();
 		}
 	);

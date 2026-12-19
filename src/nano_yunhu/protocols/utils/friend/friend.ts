@@ -12,15 +12,15 @@ import type { Context } from "#/core/context.ts";
 export async function getAddressBookList(
 	ctx: Context,
 	log: ILogger
-): Promise<InferProtoModel<typeof PFriend.AddressBookList> | undefined> {
-	const buffer = PFriendSend.AddressBookList.encode({ md5: "" });
+): Promise<InferProtoModel<typeof PFriend.AddressBookResponse> | undefined> {
+	const buffer = PFriendSend.AddressBookRequest.encode({ hash: "" });
 
-	const response = await request<typeof PFriend.AddressBookList>(
+	const response = await request<typeof PFriend.AddressBookResponse>(
 		`${BASE_URL.v1}friend/address-book-list`,
 		{ method: "POST", headers: { token: ctx.accountData.token }, body: Buffer.from(buffer) },
 		log,
 		ctx.appConfig.network.httpTimeoutMs,
-		PFriend.AddressBookList
+		PFriend.AddressBookResponse
 	);
 	if (response.success && response.data.header.code === 1) {
 		log.trace("Data:", response.data);
