@@ -1,6 +1,6 @@
 {
   "name": "@tasaed/nanoyunhu",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "NanoYunHu, Headless YunHu.",
   "homepage": "https://www.tasaed.top",
   "bugs": {
@@ -48,8 +48,8 @@
   "dependencies": {
     "@fastify/http-proxy": "^11.7.2",
     "@fastify/websocket": "^11.3.8",
-    "@nanoyunhu/yunhu-protobuf-typeproto": "^3.0.0",
-    "@saltify/typeproto": "^0.4.1",
+    "@nanoyunhu/yunhu-protobuf-typeproto": "^3.0.1",
+    "@saltify/typeproto": "^0.4.2",
     "@satorijs/element": "^3.2.0",
     "@satorijs/protocol": "^1.7.0",
     "fastify": "^5.12.10",
@@ -62,10 +62,10 @@
     "@types/node": "^26.6.12",
     "@types/ws": "^8.18.2",
     "husky": "^9.1.7",
-    "lint-staged": "^17.7.0",
-    "oxfmt": "^0.83.0",
-    "oxlint": "^1.98.0",
-    "rolldown": "1.5.1",
+    "lint-staged": "^17.7.1",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "rolldown": "^1.6.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
